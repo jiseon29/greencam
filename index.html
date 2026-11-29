@@ -45,7 +45,7 @@ header{display:flex;align-items:center;gap:8px;padding:8px 12px;height:52px}
 #status{position:absolute;left:12px;right:12px;top:12px;display:flex;justify-content:center;pointer-events:none}
 #status span{background:rgba(8,20,13,.72);backdrop-filter:blur(6px);padding:6px 12px;border-radius:99px;font-size:13px;color:var(--acc2)}
 #status span:empty{display:none}
-#compare{position:absolute;right:12px;bottom:12px;padding:8px 14px;border-radius:99px;background:rgba(29,42,34,.72);color:#fff;font-size:13px;user-select:none;-webkit-user-select:none;touch-action:none}
+#compare{position:absolute;right:12px;top:10px;padding:8px 14px;border-radius:99px;background:rgba(29,42,34,.72);color:#fff;font-size:13px;user-select:none;-webkit-user-select:none;touch-action:none}
 #start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:clamp(6px,1.6dvh,14px);padding:clamp(10px,2dvh,24px) 24px;overflow-y:auto;text-align:center;background:radial-gradient(closest-side circle at 50% 30%,rgba(34,160,99,.13),rgba(34,160,99,0)) 50% 0/min(560px,140%) 70% no-repeat,radial-gradient(120% 80% at 50% 30%,#EBF6EC 0%,#f6fbf7 75%)}
 #start h1{font-family:"Gowun Dodum",sans-serif;font-weight:400;font-size:clamp(28px,4.6dvh,40px);line-height:1.05;margin:0}
 #start h1 b{color:var(--acc);font-weight:400}
@@ -114,6 +114,29 @@ header{height:46px;padding:4px 8px}
 #a2hs{width:min(560px,100%);margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;text-align:left;font-size:13px;flex:none}
 #a2hs summary{cursor:pointer;font-weight:600;color:var(--acc);list-style:none}#a2hs summary::-webkit-details-marker{display:none}
 #a2hsBody{margin-top:8px;line-height:1.7;color:var(--ink)}
+
+/* v4 컴팩트: 조절 칸은 카메라 화면 위에 반투명으로 얹음 */
+#app{position:relative}
+#dock{position:relative;padding:4px 0 0}
+#panel{position:absolute;left:0;right:0;bottom:100%;background:rgba(246,251,247,.86);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding:4px 0 2px;z-index:4}
+#dock.closed #panel{display:none}
+#tabs button{min-height:30px;padding:0 12px;font-size:13px}
+#items{padding:4px 10px 0;gap:2px}
+.it{width:60px;min-height:48px;font-size:10.5px;gap:2px;justify-content:center;white-space:nowrap}
+.it i{width:32px;height:32px;font-size:11px;border-width:1px}
+#row{min-height:34px;padding:0 14px;gap:10px}
+#row label{font-size:12px;width:5em}
+#bar{padding:2px 12px 0}
+#shot{width:60px;height:60px;border-width:3px;padding:3px}
+.sb{font-size:10px;width:56px}
+#mode{display:flex;justify-content:center;gap:22px;padding:2px 0 6px}
+#mode button{font-size:13px;color:var(--mute);padding:4px 2px;min-height:28px;position:relative}
+#mode button.on{color:var(--ink);font-weight:700}
+#mode button.on::after{content:"";position:absolute;left:50%;bottom:0;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--acc)}
+#shot.vid span{background:#e5484d}
+#shot.rec span{border-radius:8px;transform:scale(.5);background:#e5484d}
+#recT{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(229,72,77,.9);color:#fff;font:600 13px/1 system-ui,sans-serif;padding:6px 10px;border-radius:99px;z-index:6}
+#sheet video{max-width:100%;max-height:68dvh;border-radius:16px;box-shadow:0 16px 40px rgba(34,160,99,.25)}
 </style>
 </head>
 <body>
@@ -129,6 +152,7 @@ header{height:46px;padding:4px 8px}
     <canvas id="cv"></canvas>
     <div id="flash"></div>
     <div id="count" hidden></div>
+    <div id="recT" hidden>● 0:00</div>
     <div id="status"><span id="msg"></span></div>
     <button id="compare" hidden>누르면 원본</button>
     <div id="start">
@@ -147,17 +171,19 @@ header{height:46px;padding:4px 8px}
   </div>
   <div id="dock" class="closed" hidden>
     <div id="tabs" role="tablist"></div>
-    <div id="items"></div>
-    <div id="row"><label id="lab" for="sl">피부 보정</label><input type="range" id="sl" min="0" max="100" value="50"><output id="val">50</output></div>
+    <div id="panel"><div id="items"></div>
+    <div id="row"><label id="lab" for="sl">피부 보정</label><input type="range" id="sl" min="0" max="100" value="50"><output id="val">50</output></div></div>
   </div>
   <div id="bar">
     <button class="sb" id="bAlbum"><span class="ib"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg></span>사진</button>
     <button id="shot" aria-label="촬영"><span></span></button>
     <button class="sb" id="bCam"><span class="ib"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>셀카</button>
   </div>
+  <div id="mode"><button data-m="video">동영상</button><button data-m="photo" class="on">사진</button></div>
 </div>
 <div id="sheet" role="dialog" aria-label="촬영한 사진">
   <img id="shotImg" alt="보정된 사진">
+  <video id="shotVid" playsinline controls loop hidden></video>
   <p id="sheetNote">저장 버튼이 안 되면 사진을 길게 눌러 저장하세요.</p>
   <div class="btns"><button class="big alt" id="bClose">닫기</button><button class="big" id="bSave">저장하기</button></div>
 </div>
@@ -258,6 +284,7 @@ let S = { ...DEF };
 // v2부터 보정 기본값을 자연스럽게 낮춤: 예전 저장값의 뷰티·얼굴형 값은 새 기본값으로 바꿈
 try { const s = JSON.parse(localStorage.getItem("greencam") || "null"); if (s) { if ((s.__v||1) < 3) TABS.slice(0,2).forEach(t => t.items.forEach(i => delete s[i[0]])); S = { ...DEF, ...s }; } } catch {}
 S.__v = 3;
+window.__gc = { set:(k,v)=>{ S[k]=v; dirty=true; }, snap:()=>{ render(); return cv.toDataURL("image/jpeg",.9); } };
 const store = () => { try { localStorage.setItem("greencam", JSON.stringify(S)); } catch {} };
 let tab = "beauty", sel = "smooth", beautyOn = true;
 
@@ -344,14 +371,14 @@ void main(){
     for(int i=0;i<6;i++){float a=float(i)*1.0472;m+=tx(q+vec2(cos(a),sin(a))*R);}
     mean=m/6.;
   }
-  c=mix(base,bil,uSmooth*skin);
+  c=mix(base,bil+(base-bil)*.35,uSmooth*skin); // 피부결 35%는 남김
   // 잡티 커버: 주변보다 어두운 점을 주변 톤으로
   float dl=lum(mean)-lum(c);
   c=mix(c,mix(c,mean,.85),uBlem*skin*smoothstep(.0,.06,dl));
   // 선명하게: 피부 밖은 디테일 강조
   c+=(base-mean)*uSharp*(1.-skin*.85);
   // 화이트닝, 혈색
-  vec3 wl=pow(max(c,0.),vec3(1./(1.+.4*uWhite)));wl=mix(vec3(lum(wl)),wl,1.-.2*uWhite);
+  vec3 wl=pow(max(c,0.),vec3(1./(1.+.25*uWhite)));wl=mix(vec3(lum(wl)),wl,1.-.2*uWhite);
   c=mix(c,wl,skin);
   c=mix(c,c*vec3(1.05,.96,.98)+vec3(.025,0.,.012),uRosy*skin);
   // 메이크업
@@ -396,7 +423,7 @@ function drawMask(faces, sw, sh){
   for (const lm of faces){
     const fw = Math.hypot((lm[454].x-lm[234].x)*W, (lm[454].y-lm[234].y)*H);
     const shape = (idx, col, op, blur) => { mx.globalCompositeOperation = op; mx.shadowColor = col; mx.fillStyle = col; mx.shadowBlur = blur; mx.shadowOffsetX = OFF; poly(lm, idx, W, H); mx.fill(); };
-    shape(OVAL, "#ff0000", "source-over", fw*.06);
+    shape(OVAL, "#ff0000", "source-over", fw*.1);
     for (const p of [LEYE, REYE]) shape(p, "#000", "destination-out", fw*.035);
     for (const p of [LBROW, RBROW]) shape(p, "#000", "destination-out", fw*.03);
     shape(LIPO, "#000", "destination-out", fw*.02);
@@ -417,16 +444,19 @@ function geometry(faces, sw, sh, v){
   faces.slice(0,2).forEach(lm => {
     const P = k => [lm[k].x*sw, lm[k].y*sh];
     const fw = Math.hypot(P(454)[0]-P(234)[0], P(454)[1]-P(234)[1]); fwMax = Math.max(fwMax, fw);
-    const ctr = P(4);
-    const push = (k, R, amt, up=0) => { const p = P(k); let dx = ctr[0]-p[0], dy = ctr[1]-p[1]; const L = Math.hypot(dx,dy)||1; dx/=L; dy/=L;
-      const chin = P(152), top = P(10); let ux = top[0]-chin[0], uy = top[1]-chin[1]; const UL = Math.hypot(ux,uy)||1; ux/=UL; uy/=UL;
-      mv.set([p[0],p[1],(dx+ux*up)*amt*fw,(dy+uy*up)*amt*fw], m*4); mr[m*4] = R*fw; m++; };
-    for (const k of [93,132,58, 323,361,288]) push(k, .32, .035*v.slim);
-    for (const k of [172,136, 397,365]) push(k, .24, .035*v.vline, .35);
-    for (const k of [129,358]) push(k, .1, .02*v.nose);
+    // 얼굴 기준 방향: 위(이마↔턱)와 그에 수직인 가로 방향
+    const chin = P(152), top = P(10), mid = P(168); let ux = top[0]-chin[0], uy = top[1]-chin[1]; const UL = Math.hypot(ux,uy)||1; ux/=UL; uy/=UL;
+    const rx = -uy, ry = ux;
+    // 점 하나를 얼굴 가운데 선 쪽으로 '가로로만' 살짝 미는 변형 (작은 반경, 부드러운 감쇠 → 입·코는 그대로)
+    const push = (k, R, amt, up=0) => { const p = P(k); const side = Math.sign((p[0]-mid[0])*rx + (p[1]-mid[1])*ry) || 1;
+      const dx = -side*rx + ux*up, dy = -side*ry + uy*up;
+      mv.set([p[0],p[1],dx*amt*fw,dy*amt*fw], m*4); mr[m*4] = R*fw; m++; };
+    for (const k of [93,132,58, 323,361,288]) push(k, .17, .022*v.slim);
+    for (const k of [172,150, 397,379]) push(k, .13, .018*v.vline, .25);
+    for (const k of [129,358]) push(k, .07, .012*v.nose);
     for (const [a1,a2,ir] of [[33,133,468],[362,263,473]]) {
       const pa = P(a1), pb = P(a2), ew = Math.hypot(pa[0]-pb[0], pa[1]-pb[1]); const ic = lm[ir] ? P(ir) : [(pa[0]+pb[0])/2,(pa[1]+pb[1])/2];
-      bu.set([ic[0], ic[1], ew*1.05, .1*v.eye], b*4); b++; }
+      bu.set([ic[0], ic[1], ew*.9, .06*v.eye], b*4); b++; }
     for (const k of [50,280]) { const p = P(k); ck.set([p[0], p[1], fw*.16, 0], c*4); c++; }
   });
   return { mv, mr, bu, ck, fw: fwMax };
@@ -463,7 +493,7 @@ async function loadFace(){
   } catch (e) { console.warn(e); say("얼굴 인식을 못 불러와서 피부·색감 효과만 적용돼요"); return false; }
 }
 const facePromise = loadFace();
-if ("serviceWorker" in navigator && /github\.io$|localhost/.test(location.hostname)) navigator.serviceWorker.register("./sw.js").catch(() => {});
+if ("serviceWorker" in navigator && /github\.io$|localhost/.test(location.hostname)) navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(r => r.update()).catch(() => {});
 let faces = [], smoothF = [];
 function detect(src, video){
   if (!landmarker) return [];
@@ -499,8 +529,8 @@ function render(){
   gl.uniform1f(U.uHasFace, faces.length?1:0); gl.uniform1f(U.uTime, (performance.now()/1000)%100);
   gl.uniform4fv(U.uMove, g.mv); gl.uniform4fv(U.uMoveR, g.mr); gl.uniform4fv(U.uBulge, g.bu); gl.uniform4fv(U.uCheek, g.ck);
   const fw = g.fw || Math.min(srcW,srcH)*.45;
-  gl.uniform1f(U.uSmooth, v("smooth")*.75); gl.uniform1f(U.uSmoothR, Math.max(2, fw*.028));
-  gl.uniform1f(U.uBlem, v("blemish")); gl.uniform1f(U.uWhite, v("white")); gl.uniform1f(U.uRosy, v("rosy")); gl.uniform1f(U.uSharp, v("sharp")*.5);
+  gl.uniform1f(U.uSmooth, v("smooth")*.6); gl.uniform1f(U.uSmoothR, Math.max(2, fw*.028));
+  gl.uniform1f(U.uBlem, v("blemish")*.7); gl.uniform1f(U.uWhite, v("white")); gl.uniform1f(U.uRosy, v("rosy")*.5); gl.uniform1f(U.uSharp, v("sharp")*.5);
   gl.uniform1f(U.uLip, v("lip")*.85); gl.uniform1f(U.uBlush, v("blush")*.7);
   gl.uniform3fv(U.uLipCol, hex(LIPS[S.lipC][1])); gl.uniform3fv(U.uBlushCol, hex(BLUSH[S.blushC][1]));
   const F = FILTERS[S.filter][2], k = S.fstr/100, a = x => (F[x]||0)*k, A = (x,i) => (F[x]?F[x][i]:0)*k;
@@ -577,8 +607,41 @@ const showTimer = () => { const b = $("bTimer"), l = $("tLab"); b.classList.togg
 showTimer();
 $("bTimer").onclick = () => { timer = TIMES[(TIMES.indexOf(timer) + 1) % TIMES.length]; localStorage.setItem("greencam-timer", timer); showTimer(); say(timer ? `셀프 타이머 ${timer}초` : "셀프 타이머 끔"); setTimeout(() => say(""), 1500); };
 const stopCount = () => { clearInterval(counting); counting = null; $("count").hidden = true; $("shot").classList.remove("wait"); };
+/* ---------- 동영상 ---------- */
+let mode = "photo", rec = null, recChunks = [], recT0 = 0, recTick = null, mic = null, lastVid = null;
+const VTYPES = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+$("mode").onclick = e => { const b = e.target.closest("button"); if (!b || rec) return;
+  mode = b.dataset.m; [...$("mode").children].forEach(x => x.classList.toggle("on", x === b)); $("shot").classList.toggle("vid", mode === "video");
+  $("shot").setAttribute("aria-label", mode === "video" ? "녹화" : "촬영");
+  if (mode === "video" && !live) startLive(); };
+async function startRec(){
+  if (!live) { if (!(await startLive())) return; }
+  if (!window.MediaRecorder || !cv.captureStream) { say("이 브라우저에서는 동영상 녹화를 할 수 없어요"); setTimeout(() => say(""), 2500); return; }
+  const vs = cv.captureStream(30);
+  if (!mic) { try { mic = await navigator.mediaDevices.getUserMedia({ audio:true }); } catch (e) { mic = false; } }
+  if (mic) mic.getAudioTracks().forEach(t => vs.addTrack(t));
+  const type = VTYPES.find(t => MediaRecorder.isTypeSupported?.(t)) || "";
+  try { rec = new MediaRecorder(vs, type ? { mimeType:type, videoBitsPerSecond:5e6 } : {}); } catch (e) { rec = new MediaRecorder(vs); }
+  recChunks = []; rec.ondataavailable = e => e.data.size && recChunks.push(e.data);
+  rec.onstop = () => {
+    const t = rec.mimeType || type || "video/webm"; lastVid = new Blob(recChunks, { type:t.split(";")[0] }); rec = null;
+    clearInterval(recTick); $("recT").hidden = true; $("shot").classList.remove("rec");
+    const v = $("shotVid"); v.src = URL.createObjectURL(lastVid); v.hidden = false; $("shotImg").hidden = true; v.play().catch(() => {});
+    lastBlob = null; $("sheetNote").textContent = downloads ? "저장하기를 누르면 기기에 저장돼요." : "저장하기를 누르면 사진첩이나 파일에 저장할 수 있어요.";
+    $("sheet").classList.add("show");
+  };
+  rec.start(500); recT0 = Date.now(); $("shot").classList.add("rec"); $("recT").hidden = false;
+  const tick = () => { const s = Math.floor((Date.now()-recT0)/1000); $("recT").textContent = `● ${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`; if (s >= 180) rec?.stop(); };
+  tick(); recTick = setInterval(tick, 500);
+}
 $("shot").onclick = () => {
   if (counting) { stopCount(); return; }
+  if (mode === "video") {
+    if (rec) { rec.stop(); return; }
+    if (live && timer) { let n = timer; const el = $("count"), tk = () => { el.textContent = n; el.hidden = false; el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); };
+      $("shot").classList.add("wait"); tk(); counting = setInterval(() => { n--; if (n > 0) tk(); else { stopCount(); startRec(); } }, 1000); return; }
+    startRec(); return;
+  }
   if (live && timer) {
     let n = timer; const el = $("count"), tick = () => { el.textContent = n; el.hidden = false; el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); };
     $("shot").classList.add("wait"); tick();
@@ -599,20 +662,23 @@ function takeShot() {
   }
   const url = out.toDataURL("image/jpeg", .92), bin = atob(url.split(",")[1]);
   lastBlob = new Blob([Uint8Array.from(bin, ch => ch.charCodeAt(0))], { type:"image/jpeg" });
+  lastVid = null; $("shotVid").hidden = true; $("shotVid").pause(); $("shotImg").hidden = false;
   $("shotImg").src = url; $("sheetNote").textContent = downloads ? "저장하기를 누르면 기기에 저장돼요." : "저장 버튼이 안 되면 사진을 길게 눌러 저장하세요.";
   $("sheet").classList.add("show");
 }
-$("bClose").onclick = () => $("sheet").classList.remove("show");
+$("bClose").onclick = () => { $("sheet").classList.remove("show"); $("shotVid").pause(); if (lastVid) { lastBlob = null; } };
 $("bSave").onclick = async () => {
+  if (lastVid && !lastBlob) lastBlob = lastVid;
   if (!lastBlob) return;
-  const name = "greencam-" + new Date().toISOString().slice(0,19).replace(/[-:T]/g,"") + ".jpg";
+  const ext = lastBlob.type.includes("mp4") ? ".mp4" : lastBlob.type.includes("webm") ? ".webm" : ".jpg";
+  const name = "greencam-" + new Date().toISOString().slice(0,19).replace(/[-:T]/g,"") + ext;
   if (downloads) {
     try { await downloads.save({ filename:name, data:lastBlob }); $("sheetNote").textContent = "저장했어요."; }
     catch (e) { $("sheetNote").textContent = e?.code==="declined" ? "저장을 취소했어요." : "여기서는 저장할 수 없어요. 사진을 길게 눌러 저장해 보세요."; }
     return;
   }
   try {
-    const file = new File([lastBlob], name, { type:"image/jpeg" });
+    const file = new File([lastBlob], name, { type:lastBlob.type || "image/jpeg" });
     if (navigator.canShare?.({ files:[file] })) { await navigator.share({ files:[file] }); return; }
   } catch (e) { if (e?.name === "AbortError") return; }
   const a = document.createElement("a"); a.href = URL.createObjectURL(lastBlob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
