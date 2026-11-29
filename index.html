@@ -438,6 +438,7 @@ async function loadFace(){
   } catch (e) { console.warn(e); say("얼굴 인식을 못 불러와서 피부·색감 효과만 적용돼요"); return false; }
 }
 const facePromise = loadFace();
+if ("serviceWorker" in navigator && /github\.io$|localhost/.test(location.hostname)) navigator.serviceWorker.register("./sw.js").catch(() => {});
 let faces = [], smoothF = [];
 function detect(src, video){
   if (!landmarker) return [];
