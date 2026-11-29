@@ -225,9 +225,9 @@ const say = t => { msg.textContent = t || ""; };
 /* ---------- 설정 데이터 ---------- */
 const TABS = [
   { id:"beauty", name:"뷰티", items:[
-    ["smooth","피부 보정",30],["blemish","잡티 커버",25],["white","화이트닝",10],["rosy","혈색",10],["sharp","선명하게",10]]},
+    ["smooth","피부 보정",0],["blemish","잡티 커버",0],["white","화이트닝",0],["rosy","혈색",0],["sharp","선명하게",0]]},
   { id:"shape", name:"얼굴형", items:[
-    ["slim","얼굴 갸름",10],["vline","V라인",5],["eye","눈 크게",8],["nose","코 슬림",0]]},
+    ["slim","얼굴 갸름",0],["vline","V라인",0],["eye","눈 크게",0],["nose","코 슬림",0]]},
   { id:"makeup", name:"메이크업", items:[
     ["lip","립",0],["blush","블러셔",0]]},
   { id:"filter", name:"필터", items:[] },
@@ -256,8 +256,8 @@ TABS.forEach(t => t.items.forEach(i => DEF[i[0]] = i[2]));
 Object.assign(DEF, { filter:0, fstr:80, lipC:0, blushC:0 });
 let S = { ...DEF };
 // v2부터 보정 기본값을 자연스럽게 낮춤: 예전 저장값의 뷰티·얼굴형 값은 새 기본값으로 바꿈
-try { const s = JSON.parse(localStorage.getItem("greencam") || "null"); if (s) { if ((s.__v||1) < 2) TABS.slice(0,2).forEach(t => t.items.forEach(i => delete s[i[0]])); S = { ...DEF, ...s }; } } catch {}
-S.__v = 2;
+try { const s = JSON.parse(localStorage.getItem("greencam") || "null"); if (s) { if ((s.__v||1) < 3) TABS.slice(0,2).forEach(t => t.items.forEach(i => delete s[i[0]])); S = { ...DEF, ...s }; } } catch {}
+S.__v = 3;
 const store = () => { try { localStorage.setItem("greencam", JSON.stringify(S)); } catch {} };
 let tab = "beauty", sel = "smooth", beautyOn = true;
 
