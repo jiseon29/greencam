@@ -84,6 +84,7 @@ input[type=file],[hidden]{display:none!important}
 .mbtn{display:flex;gap:8px;flex-wrap:wrap}
 .mbtn a{flex:1 1 130px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;font-size:14px;font-weight:700;text-decoration:none;background:var(--acc);color:#fff}
 .mbtn a.alt{background:#fff;color:var(--ink);border:1px solid var(--line)}
+#fbToast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(520px,calc(100% - 32px));background:#1d2a22;color:#fff;font-size:13px;line-height:1.5;padding:12px 16px;border-radius:14px;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.2);word-break:break-all}
 .foot{font-size:12px!important;color:var(--mute)}.foot a{color:inherit}
 
 </style>
@@ -109,8 +110,9 @@ input[type=file],[hidden]{display:none!important}
       <button class="big alt" id="bSelfie">셀카 찍어서 보정</button>
       <button class="big alt" id="bPick">앨범에서 사진 불러오기</button>
       <small id="startNote">사진은 사용자의 기기 안에서만 처리되고 어디에도 올라가지 않아요.</small>
-      <div class="maker"><img id="makerImg" alt="그린제이"><div><b>만든 사람, 그린제이예요</b><p>그린제이가 직접 만든 무료 뷰티 카메라예요. 써 보고 불편한 점이나 바라는 기능을 알려 주세요. 다음 업데이트에 꼭 반영할게요.</p><div class="mbtn"><a href="https://fluttering-sloth-844.notion.site/42796573a86781f8a100c7e08a7dc198?pvs=105" target="_blank" rel="noopener">의견 보내기 ↗</a><a class="alt" href="https://litt.ly/greenj" target="_blank" rel="noopener">그린제이 링크 모음 ↗</a></div></div></div>
-      <small class="foot">© 그린제이 · 그린캠 · 기기 안에서만 동작하는 무료 도구</small>
+      <div class="maker"><img id="makerImg" alt="그린제이"><div><b>만든 사람, 그린제이예요</b><p>그린제이가 직접 만든 무료 뷰티 카메라예요. 써 보고 불편한 점이나 바라는 기능을 알려 주세요. 다음 업데이트에 꼭 반영할게요.</p><div class="mbtn"><a id="fbBtn" href="https://fluttering-sloth-844.notion.site/42796573a86781f8a100c7e08a7dc198?pvs=105" target="_blank" rel="noopener">의견 보내기 ↗</a><a class="alt" href="https://litt.ly/greenj" target="_blank" rel="noopener">그린제이 링크 모음 ↗</a></div></div></div>
+      <div id="fbToast" hidden></div>
+<small class="foot">© 그린제이 · 그린캠 · 기기 안에서만 동작하는 무료 도구</small>
     </div>
   </div>
   <div id="dock" hidden>
@@ -137,6 +139,43 @@ import { FaceLandmarker, FilesetResolver } from "./lib/vision_bundle.mjs";
 {
 const $ = id => document.getElementById(id);
 $("makerImg").src = document.querySelector(".logo img").src;
+// 의견 보내기: 기기 사양을 복사해서 폼에 붙여 넣을 수 있게
+let devSpec = "";
+(async () => {
+  const ua = navigator.userAgent, d = navigator.userAgentData;
+  let os = "", model = "", br = "";
+  let m;
+  if ((m = ua.match(/(iPhone|iPad|iPod).*? OS (\d+)_(\d+)(?:_(\d+))?/))) os = `${m[1]} / iOS ${m[2]}.${m[3]}${m[4] ? "." + m[4] : ""}`;
+  else if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) os = "iPad / iPadOS";
+  else if ((m = ua.match(/Android ([\d.]+)/))) os = `안드로이드 ${m[1]}`;
+  else if (/Windows/.test(ua)) os = "윈도우";
+  else if ((m = ua.match(/Mac OS X (\d+)[._](\d+)/))) os = `macOS ${m[1]}.${m[2]}`;
+  else if (/CrOS/.test(ua)) os = "크롬OS";
+  else if (/Linux/.test(ua)) os = "리눅스";
+  if ((m = ua.match(/Android [\d.]+; ([^;)]+)/)) && m[1] !== "K") model = m[1].trim();
+  const bm = [[/KAKAOTALK\/([\d.]+)/, "카카오톡 인앱"], [/NAVER\(inapp;[^)]*?([\d.]+)\)/, "네이버 앱"], [/Instagram ([\d.]+)/, "인스타그램 인앱"], [/SamsungBrowser\/([\d.]+)/, "삼성 인터넷"], [/Whale\/([\d.]+)/, "웨일"], [/Edg[A-Z]*\/([\d.]+)/, "엣지"], [/CriOS\/([\d.]+)/, "크롬"], [/FxiOS\/([\d.]+)|Firefox\/([\d.]+)/, "파이어폭스"], [/OPR\/([\d.]+)/, "오페라"], [/Chrome\/([\d.]+)/, "크롬"], [/Version\/([\d.]+).*Safari/, "사파리"]];
+  for (const [re, name] of bm) { const r = ua.match(re); if (r) { br = `${name} ${(r[1] || r[2] || "").split(".")[0]}`.trim(); break; } }
+  try {
+    if (d && d.getHighEntropyValues) {
+      const h = await d.getHighEntropyValues(["model", "platformVersion", "fullVersionList"]);
+      if (h.model) model = h.model;
+      if (d.platform === "Windows" && h.platformVersion) os = parseInt(h.platformVersion) >= 13 ? "윈도우 11" : "윈도우 10";
+      else if (d.platform === "Android" && h.platformVersion) os = `안드로이드 ${h.platformVersion.split(".")[0]}`;
+      else if (d.platform === "macOS" && h.platformVersion) os = `macOS ${h.platformVersion.split(".").slice(0, 2).join(".")}`;
+    }
+  } catch (e) {}
+  const scr = `화면 ${screen.width}x${screen.height} @${Math.round(devicePixelRatio * 100) / 100}x`;
+  const gl = (() => { try { const g = document.createElement("canvas").getContext("webgl"); const x = g && g.getExtension("WEBGL_debug_renderer_info"); return x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : ""; } catch (e) { return ""; } })();
+  const extra = [navigator.deviceMemory ? `메모리 ${navigator.deviceMemory}GB 이상` : "", navigator.hardwareConcurrency ? `CPU ${navigator.hardwareConcurrency}코어` : "", gl ? `그래픽 ${gl.replace(/^ANGLE \(|\)$/g, "").slice(0, 60)}` : ""].filter(Boolean).join(", ");
+  devSpec = [model, os, br, scr].filter(Boolean).join(" / ") + (extra ? ` (${extra})` : "");
+})();
+$("fbBtn").addEventListener("click", () => {
+  if (!devSpec) return;
+  const t = $("fbToast");
+  const done = ok => { t.textContent = ok ? "내 기기 사양을 복사했어요. 폼의 '기기 사양' 칸에 붙여 넣어 주세요." : `기기 사양: ${devSpec}`; t.hidden = false; clearTimeout(t._h); t._h = setTimeout(() => t.hidden = true, ok ? 6000 : 15000); };
+  try { navigator.clipboard.writeText(devSpec).then(() => done(true), () => done(false)); } catch (e) { done(false); }
+});
+
 const cv = $("cv"), msg = $("msg"), sl = $("sl");
 const say = t => { msg.textContent = t || ""; };
 
