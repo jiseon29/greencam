@@ -578,6 +578,7 @@ function loop(){
       // 얼굴 찾기가 느린 기기는 한 프레임 걸러 찾고, 그 사이엔 직전 위치를 씀
       if (detMs < 22 || frameN % 2 === 0 || !faces.length) { const t0 = performance.now(); faces = detect(vid, true); detMs = detMs*.8 + (performance.now()-t0)*.2; }
       render();
+      if (recCx) recCx.drawImage(cv, recOff[0], recOff[1], recOff[2], recOff[3], 0, 0, recCv.width, recCv.height);
     }
   } else if (!live && dirty) { dirty = false; render(); }
   requestAnimationFrame(loop);
@@ -634,6 +635,7 @@ showTimer();
 $("bTimer").onclick = () => { timer = TIMES[(TIMES.indexOf(timer) + 1) % TIMES.length]; localStorage.setItem("greencam-timer", timer); showTimer(); say(timer ? `셀프 타이머 ${timer}초` : "셀프 타이머 끔"); setTimeout(() => say(""), 1500); };
 const stopCount = () => { clearInterval(counting); counting = null; $("count").hidden = true; $("shot").classList.remove("wait"); };
 /* ---------- 동영상 ---------- */
+let recCv = null, recCx = null, recOff = null;
 let mode = "photo", rec = null, recChunks = [], recT0 = 0, recTick = null, mic = null, lastVid = null;
 const VTYPES = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
 $("mode").onclick = e => { const b = e.target.closest("button"); if (!b || rec) return;
@@ -643,7 +645,11 @@ $("mode").onclick = e => { const b = e.target.closest("button"); if (!b || rec) 
 async function startRec(){
   if (!live) { if (!(await startLive())) return; }
   if (!window.MediaRecorder || !cv.captureStream) { say("이 브라우저에서는 동영상 녹화를 할 수 없어요"); setTimeout(() => say(""), 2500); return; }
-  const vs = cv.captureStream(30);
+  // WebGL 화면을 바로 녹화하면 아이폰에서 검게 나올 수 있어, 화면에 보이는 부분을 2D 캔버스에 옮겨 그려서 녹화
+  const st = $("stage"), r = Math.max(st.clientWidth/srcW, st.clientHeight/srcH);
+  const vw = Math.min(srcW, Math.round(st.clientWidth/r)) & ~1, vh = Math.min(srcH, Math.round(st.clientHeight/r)) & ~1;
+  recCv = document.createElement("canvas"); recCv.width = vw; recCv.height = vh; recCx = recCv.getContext("2d"); recOff = [(srcW-vw)/2, (srcH-vh)/2, vw, vh];
+  const vs = recCv.captureStream(30);
   if (!mic) { try { mic = await navigator.mediaDevices.getUserMedia({ audio:true }); } catch (e) { mic = false; } }
   if (mic) mic.getAudioTracks().forEach(t => vs.addTrack(t));
   const type = VTYPES.find(t => MediaRecorder.isTypeSupported?.(t)) || "";
@@ -651,7 +657,7 @@ async function startRec(){
   recChunks = []; rec.ondataavailable = e => e.data.size && recChunks.push(e.data);
   rec.onstop = () => {
     const t = rec.mimeType || type || "video/webm"; lastVid = new Blob(recChunks, { type:t.split(";")[0] }); rec = null;
-    clearInterval(recTick); $("recT").hidden = true; $("shot").classList.remove("rec");
+    recCx = null; clearInterval(recTick); $("recT").hidden = true; $("shot").classList.remove("rec");
     const v = $("shotVid"); v.src = URL.createObjectURL(lastVid); v.hidden = false; $("shotImg").hidden = true; v.play().catch(() => {});
     lastBlob = null; $("sheetNote").textContent = downloads ? "저장하기를 누르면 기기에 저장돼요." : "저장하기를 누르면 사진첩이나 파일에 저장할 수 있어요.";
     $("sheet").classList.add("show");
