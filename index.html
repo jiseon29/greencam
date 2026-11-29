@@ -137,6 +137,26 @@ header{height:46px;padding:4px 8px}
 #shot.rec span{border-radius:8px;transform:scale(.5);background:#e5484d}
 #recT{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(229,72,77,.9);color:#fff;font:600 13px/1 system-ui,sans-serif;padding:6px 10px;border-radius:99px;z-index:6}
 #sheet video{max-width:100%;max-height:68dvh;border-radius:16px;box-shadow:0 16px 40px rgba(34,160,99,.25)}
+
+/* v5: 기본은 카테고리+촬영 한 줄, 카테고리를 누르면 그 자리가 옵션 줄로 바뀜 */
+#dock{position:relative;padding:6px 0 4px;background:var(--bg)}
+#home .r1{display:flex;align-items:center;justify-content:space-around;padding:0 6px}
+.cat{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;color:var(--ink);width:58px;min-height:52px;justify-content:center}
+.cat .ib{width:30px;height:30px}.cat svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.cat.on{color:var(--acc)}
+.r2{display:flex;align-items:center;justify-content:space-between;padding:2px 14px 4px;min-height:40px}
+.r2 .sb{flex-direction:row;gap:4px;font-size:12px;width:auto;color:var(--ink)}.r2 .sb .ib{width:28px;height:28px}
+.r2 .cat{flex-direction:row;gap:4px;width:auto;min-height:40px;font-size:12px}
+#mode{padding:0;gap:18px}
+#shot{width:64px;height:64px}
+#detail #shot{width:54px;height:54px}
+#detail #items{padding:4px 10px 2px}
+.sb2{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mute);min-height:40px;min-width:64px}
+#bFold{justify-content:flex-end}
+.sb2 svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#row{position:absolute;left:10px;right:10px;bottom:calc(100% + 8px);background:rgba(29,42,34,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-radius:99px;padding:0 14px;min-height:38px;color:#fff;z-index:4}
+#row label,#row output{color:#fff}
+#bar,#panel{display:none!important}
 </style>
 </head>
 <body>
@@ -169,17 +189,19 @@ header{height:46px;padding:4px 8px}
 <small class="foot">© 그린제이 · 그린캠 · 기기 안에서만 동작하는 무료 도구</small>
     </div>
   </div>
-  <div id="dock" class="closed" hidden>
-    <div id="tabs" role="tablist"></div>
-    <div id="panel"><div id="items"></div>
-    <div id="row"><label id="lab" for="sl">피부 보정</label><input type="range" id="sl" min="0" max="100" value="50"><output id="val">50</output></div></div>
+  <div id="dock">
+    <div id="tabs" role="tablist" hidden></div>
+    <div id="row" hidden><label id="lab" for="sl">피부 보정</label><input type="range" id="sl" min="0" max="100" value="50"><output id="val">50</output></div>
+    <div id="home">
+      <div class="r1"><button class="cat" data-t="beauty"><span class="ib"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg></span>뷰티</button><button class="cat" data-t="shape"><span class="ib"><svg viewBox="0 0 24 24"><path d="M12 3c-4 0-6.5 3-6.5 7.5 0 4.5 3.2 9.5 6.5 9.5s6.5-5 6.5-9.5C18.5 6 16 3 12 3z"/><path d="M9.5 14.5c1.4 1 3.6 1 5 0"/></svg></span>얼굴형</button><div id="shotSlot"><button id="shot" aria-label="촬영"><span></span></button></div><button class="cat" data-t="makeup"><span class="ib"><svg viewBox="0 0 24 24"><path d="M9 21h6v-8H9z"/><path d="M10 13V8l4-3v8"/></svg></span>메이크업</button><button class="cat" data-t="filter"><span class="ib"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="5"/><circle cx="15" cy="9" r="5"/><circle cx="12" cy="15" r="5"/></svg></span>필터</button></div>
+      <div class="r2"><button class="sb" id="bAlbum"><span class="ib"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg></span>앨범</button><div id="mode"><button data-m="video">동영상</button><button data-m="photo" class="on">사진</button></div><button class="cat" data-t="adjust"><span class="ib"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></span>보정</button></div>
+    </div>
+    <div id="detail" hidden>
+      <div id="items"></div>
+      <div class="r2"><button class="sb2" id="bReset2"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg>재설정</button><div id="shotSlot2"></div><button class="sb2" id="bFold" aria-label="접기"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button></div>
+    </div>
+    <button id="bCam" hidden></button>
   </div>
-  <div id="bar">
-    <button class="sb" id="bAlbum"><span class="ib"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg></span>사진</button>
-    <button id="shot" aria-label="촬영"><span></span></button>
-    <button class="sb" id="bCam"><span class="ib"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>셀카</button>
-  </div>
-  <div id="mode"><button data-m="video">동영상</button><button data-m="photo" class="on">사진</button></div>
 </div>
 <div id="sheet" role="dialog" aria-label="촬영한 사진">
   <img id="shotImg" alt="보정된 사진">
@@ -312,9 +334,13 @@ function drawSlider(){
   sl.min = mn; sl.max = mx; sl.value = S[sel]; $("lab").textContent = name; $("val").textContent = Math.round(S[sel]);
   sl.style.setProperty("--p", ((S[sel]-mn)/(mx-mn)*100)+"%");
 }
-$("tabs").onclick = e => { const b = e.target.closest("button"); if (!b) return;
-  const dk = $("dock"); if (b.dataset.t === tab && !dk.classList.contains("closed")) { dk.classList.add("closed"); return; } dk.classList.remove("closed"); tab = b.dataset.t;
-  const T = TABS.find(t => t.id===tab); sel = T.items[0]?.[0] || "fstr"; drawTabs(); drawItems(); };
+const openCat = t => { tab = t; const T = TABS.find(x => x.id===tab); sel = T.items[0]?.[0] || "fstr";
+  $("home").hidden = true; $("detail").hidden = false; $("row").hidden = false; $("shotSlot2").appendChild($("shot"));
+  document.querySelectorAll(".cat").forEach(b => b.classList.toggle("on", b.dataset.t===tab)); drawTabs(); drawItems(); };
+const closeCat = () => { $("detail").hidden = true; $("row").hidden = true; $("home").hidden = false; $("shotSlot").appendChild($("shot")); };
+document.querySelectorAll(".cat").forEach(b => b.onclick = () => openCat(b.dataset.t));
+$("bFold").onclick = closeCat;
+$("bReset2").onclick = () => { const T = TABS.find(x => x.id===tab); if (tab==="filter") { S.filter = 0; } else T.items.forEach(i => S[i[0]] = DEF[i[0]]); if (tab==="makeup") { S.lip = 0; S.blush = 0; } store(); drawItems(); dirty = true; };
 $("items").onclick = e => { const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.k) sel = b.dataset.k;
   if (b.dataset.f) { S.filter = +b.dataset.f; if (S.filter && S.fstr===0) S.fstr = 80; }
