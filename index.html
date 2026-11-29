@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f4faf5">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="그린캠">
 <title>그린캠</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
@@ -105,6 +111,9 @@ header{height:46px;padding:4px 8px}
 #row{min-height:40px;padding:2px 16px}
 #bar{padding:4px 12px 8px}
 #shot{width:64px;height:64px}
+#a2hs{width:min(560px,100%);margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;text-align:left;font-size:13px;flex:none}
+#a2hs summary{cursor:pointer;font-weight:600;color:var(--acc);list-style:none}#a2hs summary::-webkit-details-marker{display:none}
+#a2hsBody{margin-top:8px;line-height:1.7;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -130,6 +139,7 @@ header{height:46px;padding:4px 8px}
       <button class="big alt" id="bSelfie">셀카 찍어서 보정</button>
       <button class="big alt" id="bPick">앨범에서 사진 불러오기</button>
       <small id="startNote">사진은 사용자의 기기 안에서만 처리되고 어디에도 올라가지 않아요.</small>
+      <details id="a2hs" hidden><summary>📲 홈 화면에 추가하면 주소창 없이 더 크게 써요</summary><div id="a2hsBody"></div></details>
       <div class="maker"><img id="makerImg" alt="그린제이"><div><b>만든 사람, 그린제이예요</b><p>그린제이가 직접 만든 무료 뷰티 카메라예요. 써 보고 불편한 점이나 바라는 기능을 알려 주세요. 다음 업데이트에 꼭 반영할게요.</p><div class="mbtn"><a id="fbBtn" href="https://fluttering-sloth-844.notion.site/42796573a86781f8a100c7e08a7dc198?pvs=105" target="_blank" rel="noopener">의견 보내기 ↗</a><a class="alt" href="https://litt.ly/greenj" target="_blank" rel="noopener">그린제이 링크 모음 ↗</a></div></div></div>
       <div id="fbToast" hidden></div>
 <small class="foot">© 그린제이 · 그린캠 · 기기 안에서만 동작하는 무료 도구</small>
@@ -159,6 +169,19 @@ import { FaceLandmarker, FilesetResolver } from "./lib/vision_bundle.mjs";
 {
 const $ = id => document.getElementById(id);
 $("makerImg").src = document.querySelector(".logo img").src;
+// 홈 화면 추가 안내 (이미 앱처럼 열었으면 숨김)
+(() => {
+  const ua = navigator.userAgent, standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  if (standalone || !/iPhone|iPad|iPod|Android/.test(ua)) return;
+  const inapp = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//.test(ua), ios = /iPhone|iPad|iPod/.test(ua);
+  const steps = inapp
+    ? (ios ? "<b>1.</b> 오른쪽 아래(또는 위) <b>⋯</b> 메뉴에서 <b>Safari로 열기</b>를 눌러요.<br><b>2.</b> 사파리 아래쪽 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b>를 눌러요."
+           : "<b>1.</b> 오른쪽 위 <b>⋮</b> 메뉴에서 <b>다른 브라우저로 열기</b>(크롬)를 눌러요.<br><b>2.</b> 크롬 <b>⋮</b> 메뉴 → <b>홈 화면에 추가</b>를 눌러요.")
+    : (ios ? (/CriOS/.test(ua) ? "주소창 오른쪽 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b>를 눌러요." : "아래쪽 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b>를 눌러요.")
+           : "오른쪽 위 <b>⋮</b> 메뉴 → <b>홈 화면에 추가</b>(또는 <b>앱 설치</b>)를 눌러요.");
+  $("a2hsBody").innerHTML = steps + "<br>그다음부터는 홈 화면의 그린캠 아이콘으로 바로 열어요.";
+  $("a2hs").hidden = false;
+})();
 // 의견 보내기: 기기 사양을 복사해서 폼에 붙여 넣을 수 있게
 let devSpec = "";
 (async () => {
@@ -202,9 +225,9 @@ const say = t => { msg.textContent = t || ""; };
 /* ---------- 설정 데이터 ---------- */
 const TABS = [
   { id:"beauty", name:"뷰티", items:[
-    ["smooth","피부 보정",45],["blemish","잡티 커버",35],["white","화이트닝",25],["rosy","혈색",15],["sharp","선명하게",20]]},
+    ["smooth","피부 보정",30],["blemish","잡티 커버",25],["white","화이트닝",10],["rosy","혈색",10],["sharp","선명하게",10]]},
   { id:"shape", name:"얼굴형", items:[
-    ["slim","얼굴 갸름",20],["vline","V라인",15],["eye","눈 크게",20],["nose","코 슬림",10]]},
+    ["slim","얼굴 갸름",10],["vline","V라인",5],["eye","눈 크게",8],["nose","코 슬림",0]]},
   { id:"makeup", name:"메이크업", items:[
     ["lip","립",0],["blush","블러셔",0]]},
   { id:"filter", name:"필터", items:[] },
@@ -232,7 +255,9 @@ const DEF = {};
 TABS.forEach(t => t.items.forEach(i => DEF[i[0]] = i[2]));
 Object.assign(DEF, { filter:0, fstr:80, lipC:0, blushC:0 });
 let S = { ...DEF };
-try { const s = JSON.parse(localStorage.getItem("greencam") || "null"); if (s) S = { ...DEF, ...s }; } catch {}
+// v2부터 보정 기본값을 자연스럽게 낮춤: 예전 저장값의 뷰티·얼굴형 값은 새 기본값으로 바꿈
+try { const s = JSON.parse(localStorage.getItem("greencam") || "null"); if (s) { if ((s.__v||1) < 2) TABS.slice(0,2).forEach(t => t.items.forEach(i => delete s[i[0]])); S = { ...DEF, ...s }; } } catch {}
+S.__v = 2;
 const store = () => { try { localStorage.setItem("greencam", JSON.stringify(S)); } catch {} };
 let tab = "beauty", sel = "smooth", beautyOn = true;
 
@@ -326,7 +351,7 @@ void main(){
   // 선명하게: 피부 밖은 디테일 강조
   c+=(base-mean)*uSharp*(1.-skin*.85);
   // 화이트닝, 혈색
-  vec3 wl=pow(max(c,0.),vec3(1./(1.+.7*uWhite)));wl=mix(vec3(lum(wl)),wl,1.-.2*uWhite);
+  vec3 wl=pow(max(c,0.),vec3(1./(1.+.4*uWhite)));wl=mix(vec3(lum(wl)),wl,1.-.2*uWhite);
   c=mix(c,wl,skin);
   c=mix(c,c*vec3(1.05,.96,.98)+vec3(.025,0.,.012),uRosy*skin);
   // 메이크업
@@ -396,12 +421,12 @@ function geometry(faces, sw, sh, v){
     const push = (k, R, amt, up=0) => { const p = P(k); let dx = ctr[0]-p[0], dy = ctr[1]-p[1]; const L = Math.hypot(dx,dy)||1; dx/=L; dy/=L;
       const chin = P(152), top = P(10); let ux = top[0]-chin[0], uy = top[1]-chin[1]; const UL = Math.hypot(ux,uy)||1; ux/=UL; uy/=UL;
       mv.set([p[0],p[1],(dx+ux*up)*amt*fw,(dy+uy*up)*amt*fw], m*4); mr[m*4] = R*fw; m++; };
-    for (const k of [93,132,58, 323,361,288]) push(k, .32, .07*v.slim);
-    for (const k of [172,136, 397,365]) push(k, .24, .07*v.vline, .35);
-    for (const k of [129,358]) push(k, .1, .035*v.nose);
+    for (const k of [93,132,58, 323,361,288]) push(k, .32, .035*v.slim);
+    for (const k of [172,136, 397,365]) push(k, .24, .035*v.vline, .35);
+    for (const k of [129,358]) push(k, .1, .02*v.nose);
     for (const [a1,a2,ir] of [[33,133,468],[362,263,473]]) {
       const pa = P(a1), pb = P(a2), ew = Math.hypot(pa[0]-pb[0], pa[1]-pb[1]); const ic = lm[ir] ? P(ir) : [(pa[0]+pb[0])/2,(pa[1]+pb[1])/2];
-      bu.set([ic[0], ic[1], ew*1.05, .22*v.eye], b*4); b++; }
+      bu.set([ic[0], ic[1], ew*1.05, .1*v.eye], b*4); b++; }
     for (const k of [50,280]) { const p = P(k); ck.set([p[0], p[1], fw*.16, 0], c*4); c++; }
   });
   return { mv, mr, bu, ck, fw: fwMax };
@@ -474,8 +499,8 @@ function render(){
   gl.uniform1f(U.uHasFace, faces.length?1:0); gl.uniform1f(U.uTime, (performance.now()/1000)%100);
   gl.uniform4fv(U.uMove, g.mv); gl.uniform4fv(U.uMoveR, g.mr); gl.uniform4fv(U.uBulge, g.bu); gl.uniform4fv(U.uCheek, g.ck);
   const fw = g.fw || Math.min(srcW,srcH)*.45;
-  gl.uniform1f(U.uSmooth, Math.min(1, v("smooth")*1.1)); gl.uniform1f(U.uSmoothR, Math.max(2, fw*.028));
-  gl.uniform1f(U.uBlem, v("blemish")); gl.uniform1f(U.uWhite, v("white")); gl.uniform1f(U.uRosy, v("rosy")); gl.uniform1f(U.uSharp, v("sharp")*.9);
+  gl.uniform1f(U.uSmooth, v("smooth")*.75); gl.uniform1f(U.uSmoothR, Math.max(2, fw*.028));
+  gl.uniform1f(U.uBlem, v("blemish")); gl.uniform1f(U.uWhite, v("white")); gl.uniform1f(U.uRosy, v("rosy")); gl.uniform1f(U.uSharp, v("sharp")*.5);
   gl.uniform1f(U.uLip, v("lip")*.85); gl.uniform1f(U.uBlush, v("blush")*.7);
   gl.uniform3fv(U.uLipCol, hex(LIPS[S.lipC][1])); gl.uniform3fv(U.uBlushCol, hex(BLUSH[S.blushC][1]));
   const F = FILTERS[S.filter][2], k = S.fstr/100, a = x => (F[x]||0)*k, A = (x,i) => (F[x]?F[x][i]:0)*k;
