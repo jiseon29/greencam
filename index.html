@@ -520,7 +520,7 @@ async function loadFace(){
 }
 const facePromise = loadFace();
 // 홈 화면 앱은 닫아도 메모리에 남아 예전 화면을 계속 보여 줄 수 있어, 다시 열 때마다 새 버전이 있는지 확인
-const BUILD = "202611291729";
+const BUILD = "202611291750";
 const checkUpdate = async () => { if (rec || !/github\.io$/.test(location.hostname)) return;
   try { const t = await fetch("./?u=" + Date.now(), { cache:"no-store" }).then(r => r.text()); const m = t.match(/const BUILD = "(\d+)"/); if (m && m[1] !== BUILD) location.reload(); } catch (e) {} };
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
