@@ -27,6 +27,8 @@ header{display:flex;align-items:center;gap:8px;padding:8px 12px;height:52px}
 .ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
 .ib svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ib.on{color:var(--acc)}
+#bTimer{position:relative}#bTimer i{position:absolute;right:2px;bottom:4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--acc);color:#fff;font:700 11px/18px system-ui,sans-serif;font-style:normal;text-align:center}
+#count{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:5;font:800 clamp(96px,30vw,180px)/1 system-ui,sans-serif;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.35)}#count.pop{animation:pop .9s ease-out}@keyframes pop{0%{transform:scale(1.4);opacity:0}25%{transform:scale(1);opacity:1}100%{opacity:.85}}
 #stage{flex:1;position:relative;display:grid;place-items:center;overflow:hidden;border-radius:22px;margin:0 8px;background:var(--panel)}
 #cv{display:block;border-radius:18px;touch-action:none}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
@@ -66,6 +68,7 @@ input[type=range]::-moz-range-progress{height:4px;background:var(--acc)}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-10px;border-radius:50%;background:#fff;border:2px solid var(--acc);box-shadow:0 2px 6px rgba(0,0,0,.2)}
 input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:#fff}
 #bar{display:flex;align-items:center;justify-content:space-around;padding:6px 12px 10px}
+#shot.wait span{background:#e5484d!important;border-radius:12px;transform:scale(.6)}
 #shot{width:72px;height:72px;border-radius:50%;border:4px solid var(--acc);padding:4px;background:none}
 #shot span{display:block;width:100%;height:100%;border-radius:50%;background:var(--acc);transition:transform .1s}
 #shot:active span{transform:scale(.9)}
@@ -93,6 +96,7 @@ input[type=file],[hidden]{display:none!important}
 <div id="app">
   <header>
     <div class="logo"><img alt="" src="data:image/webp;base64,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"><span>그린<b>캠</b></span></div>
+    <button class="ib" id="bTimer" aria-label="셀프 타이머: 끔" title="셀프 타이머"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg><i id="tLab" hidden></i></button>
     <button class="ib" id="bOff" aria-label="뷰티 효과 켜고 끄기" title="뷰티 켜기/끄기"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg></button>
     <button class="ib" id="bReset" aria-label="기본값으로" title="기본값으로"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg></button>
     <button class="ib" id="bFlip" aria-label="카메라 전환" title="카메라 전환"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9 13a3 3 0 0 1 5.2-2M15 13a3 3 0 0 1-5.2 2"/></svg></button>
@@ -100,6 +104,7 @@ input[type=file],[hidden]{display:none!important}
   <div id="stage">
     <canvas id="cv"></canvas>
     <div id="flash"></div>
+    <div id="count" hidden></div>
     <div id="status"><span id="msg"></span></div>
     <button id="compare" hidden>누르면 원본</button>
     <div id="start">
@@ -257,7 +262,7 @@ $("bReset").onclick = () => { S = { ...DEF }; store(); drawItems(); dirty = true
 drawTabs(); drawItems();
 
 /* ---------- WebGL ---------- */
-const gl = cv.getContext("webgl", { preserveDrawingBuffer:true, premultipliedAlpha:false, antialias:false });
+const gl = cv.getContext("webgl", { preserveDrawingBuffer:false, premultipliedAlpha:false, antialias:false });
 const VS = `attribute vec2 a;varying vec2 vUv;void main(){vUv=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0,1);}`;
 const FS = `precision highp float;
 varying vec2 vUv;
@@ -286,11 +291,18 @@ void main(){
   float lip=mk.g;
   vec3 c=base;
   // 피부 보정 (가장자리 보존 블러)
-  vec3 acc=base;float ws=1.;vec3 mean=vec3(0.);
-  for(int i=0;i<20;i++){float fi=float(i);float a=fi*2.39996;float r=sqrt((fi+.5)/20.);vec2 o=vec2(cos(a),sin(a))*r*uSmoothR;
-    vec3 s=tx(q+o);vec3 dd=s-base;float w=exp(-dot(dd,dd)*45.);acc+=s*w;ws+=w;
-    mean+=tx(q+o*2.6);}
-  vec3 bil=acc/ws;mean/=20.;
+  vec3 bil=base;vec3 mean=base;
+  if(skin>.01&&(uSmooth+uBlem)>.001){
+    vec3 acc=base;float ws=1.;vec3 m=vec3(0.);
+    for(int i=0;i<20;i++){float fi=float(i);float a=fi*2.39996;float r=sqrt((fi+.5)/20.);vec2 o=vec2(cos(a),sin(a))*r*uSmoothR;
+      vec3 s=tx(q+o);vec3 dd=s-base;float w=exp(-dot(dd,dd)*45.);acc+=s*w;ws+=w;
+      m+=tx(q+o*2.6);}
+    bil=acc/ws;mean=m/20.;
+  }else if(uSharp>.001){
+    float R=uSmoothR*1.6;vec3 m=vec3(0.);
+    for(int i=0;i<6;i++){float a=float(i)*1.0472;m+=tx(q+vec2(cos(a),sin(a))*R);}
+    mean=m/6.;
+  }
   c=mix(base,bil,uSmooth*skin);
   // 잡티 커버: 주변보다 어두운 점을 주변 톤으로
   float dl=lum(mean)-lum(c);
@@ -399,7 +411,7 @@ let faces = [], smoothF = [];
 function detect(src, video){
   if (!landmarker) return [];
   const want = video ? "VIDEO" : "IMAGE";
-  if (lmMode !== want) { landmarker.setOptions({ runningMode: want }); lmMode = want; }
+  if (lmMode !== want) { landmarker.setOptions({ runningMode: want, numFaces: video ? 1 : 2 }); lmMode = want; }
   try {
     const r = video ? landmarker.detectForVideo(src, performance.now()) : landmarker.detect(src);
     const f = r.faceLandmarks || [];
@@ -442,10 +454,17 @@ function render(){
   gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 }
 const vid = document.createElement("video"); vid.playsInline = true; vid.muted = true; vid.setAttribute("playsinline","");
+let lastVT = -1, detMs = 0, frameN = 0;
 function loop(){
   if (live && vid.readyState >= 2) {
     if (vid.videoWidth !== srcW) { srcW = vid.videoWidth; srcH = vid.videoHeight; }
-    faces = detect(vid, true); render();
+    // 카메라에 새 프레임이 왔을 때만 처리 (화면 주사율보다 카메라가 느림)
+    if (vid.currentTime !== lastVT) {
+      lastVT = vid.currentTime; frameN++;
+      // 얼굴 찾기가 느린 기기는 한 프레임 걸러 찾고, 그 사이엔 직전 위치를 씀
+      if (detMs < 22 || frameN % 2 === 0 || !faces.length) { const t0 = performance.now(); faces = detect(vid, true); detMs = detMs*.8 + (performance.now()-t0)*.2; }
+      render();
+    }
   } else if (!live && dirty) { dirty = false; render(); }
   requestAnimationFrame(loop);
 }
@@ -492,7 +511,25 @@ cmp.addEventListener("pointerdown", hold(true)); ["pointerup","pointerleave","po
 /* ---------- 촬영 / 저장 ---------- */
 let lastBlob = null, downloads = null;
 if (typeof window.claude?.use === "function") window.claude.use("downloads").then(d => downloads = d).catch(() => {});
+/* ---------- 셀프 타이머 ---------- */
+const TIMES = [0, 3, 5, 10];
+let timer = +(localStorage.getItem("greencam-timer") || 0); if (!TIMES.includes(timer)) timer = 0;
+let counting = null;
+const showTimer = () => { const b = $("bTimer"), l = $("tLab"); b.classList.toggle("on", timer > 0); l.hidden = !timer; l.textContent = timer; b.setAttribute("aria-label", "셀프 타이머: " + (timer ? timer + "초" : "끔")); };
+showTimer();
+$("bTimer").onclick = () => { timer = TIMES[(TIMES.indexOf(timer) + 1) % TIMES.length]; localStorage.setItem("greencam-timer", timer); showTimer(); say(timer ? `셀프 타이머 ${timer}초` : "셀프 타이머 끔"); setTimeout(() => say(""), 1500); };
+const stopCount = () => { clearInterval(counting); counting = null; $("count").hidden = true; $("shot").classList.remove("wait"); };
 $("shot").onclick = () => {
+  if (counting) { stopCount(); return; }
+  if (live && timer) {
+    let n = timer; const el = $("count"), tick = () => { el.textContent = n; el.hidden = false; el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); };
+    $("shot").classList.add("wait"); tick();
+    counting = setInterval(() => { n--; if (n > 0) tick(); else { stopCount(); takeShot(); } }, 1000);
+    return;
+  }
+  takeShot();
+};
+function takeShot() {
   if (!source) { $("fSelfie").click(); return; }
   const f = $("flash"); f.classList.remove("go"); void f.offsetWidth; f.classList.add("go");
   render();
@@ -500,7 +537,7 @@ $("shot").onclick = () => {
   lastBlob = new Blob([Uint8Array.from(bin, ch => ch.charCodeAt(0))], { type:"image/jpeg" });
   $("shotImg").src = url; $("sheetNote").textContent = downloads ? "저장하기를 누르면 기기에 저장돼요." : "저장 버튼이 안 되면 사진을 길게 눌러 저장하세요.";
   $("sheet").classList.add("show");
-};
+}
 $("bClose").onclick = () => $("sheet").classList.remove("show");
 $("bSave").onclick = async () => {
   if (!lastBlob) return;
