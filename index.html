@@ -276,7 +276,7 @@ const TABS = [
   { id:"beauty", name:"뷰티", items:[
     ["smooth","피부 보정",0],["blemish","잡티 커버",0],["white","화이트닝",0],["rosy","혈색",0],["sharp","선명하게",0]]},
   { id:"shape", name:"얼굴형", items:[
-    ["slim","얼굴 갸름",0],["vline","V라인",0],["eye","눈 크게",0],["nose","코 슬림",0]]},
+    ["slim","얼굴 갸름",0],["vline","V라인",0],["short","얼굴 길이",0],["eye","눈 크게",0],["nose","코 슬림",0]]},
   { id:"makeup", name:"메이크업", items:[
     ["lip","립",0],["blush","블러셔",0]]},
   { id:"filter", name:"필터", items:[] },
@@ -363,7 +363,7 @@ const FS = `precision highp float;
 varying vec2 vUv;
 uniform sampler2D uSrc,uMask;
 uniform vec2 uRes;uniform float uMirror,uBypass,uHasFace,uTime;
-uniform vec4 uMove[24];uniform vec4 uMoveR[24];uniform vec4 uBulge[4];uniform vec4 uCheek[4];
+uniform vec4 uShort,uShortD;uniform vec4 uMove[24];uniform vec4 uMoveR[24];uniform vec4 uBulge[4];uniform vec4 uCheek[4];
 uniform float uSmooth,uSmoothR,uBlem,uWhite,uRosy,uSharp,uLip,uBlush;
 uniform vec3 uLipCol,uBlushCol;
 uniform float uE,uC,uS,uT,uG,uF,uV,uN;uniform vec3 uSh,uHi;
@@ -375,6 +375,8 @@ void main(){
   vec2 q=uv*uRes;
   if(uBypass>.5){gl_FragColor=vec4(tx(q),1.);return;}
   if(uHasFace>.5){
+    if(uShort.w>.01){vec2 d=q-uShort.xy;float t=dot(d,uShortD.xy),l=abs(dot(d,vec2(-uShortD.y,uShortD.x)));float L=uShort.z;
+      float f=t>0.?1.-smoothstep(0.,L,t):smoothstep(-.7*L,0.,t);float g=1.-smoothstep(.55*uShortD.z,1.05*uShortD.z,l);q-=uShortD.xy*uShort.w*f*g;}
     {vec2 D=vec2(0.),E=vec2(0.);float S=0.;for(int i=0;i<24;i++){vec4 m=uMove[i];vec4 RR=uMoveR[i];if(RR.x<1.)continue;vec2 d=q-m.xy;float r2=dot(d,d)/(RR.x*RR.x);if(r2<1.){float w=1.-r2;w*=w;if(RR.y>.5)E+=m.zw*w;else{D+=m.zw*w;S+=w;}}}q-=D/max(1.,S)+E;}
     for(int i=0;i<4;i++){vec4 b=uBulge[i];if(b.z<1.)continue;vec2 d=q-b.xy;float r=length(d)/b.z;if(r<1.){q=b.xy+d*(1.-b.w*(1.-r*r));}}
   }
@@ -429,7 +431,7 @@ gl.attachShader(prog, sh(gl.VERTEX_SHADER,VS)); gl.attachShader(prog, sh(gl.FRAG
 const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
 gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
 const aLoc = gl.getAttribLocation(prog,"a"); gl.enableVertexAttribArray(aLoc); gl.vertexAttribPointer(aLoc,2,gl.FLOAT,false,0,0);
-const U = {}; ["uSrc","uMask","uRes","uMirror","uBypass","uHasFace","uTime","uMove","uMoveR","uBulge","uCheek","uSmooth","uSmoothR","uBlem","uWhite","uRosy","uSharp","uLip","uBlush","uLipCol","uBlushCol","uE","uC","uS","uT","uG","uF","uV","uN","uSh","uHi"].forEach(n => U[n] = gl.getUniformLocation(prog,n));
+const U = {}; ["uSrc","uMask","uShort","uShortD","uRes","uMirror","uBypass","uHasFace","uTime","uMove","uMoveR","uBulge","uCheek","uSmooth","uSmoothR","uBlem","uWhite","uRosy","uSharp","uLip","uBlush","uLipCol","uBlushCol","uE","uC","uS","uT","uG","uF","uV","uN","uSh","uHi"].forEach(n => U[n] = gl.getUniformLocation(prog,n));
 function mkTex(unit){const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);
   [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]].forEach(p=>gl.texParameteri(gl.TEXTURE_2D,p[0],p[1]));return t;}
 const texSrc = mkTex(0), texMask = mkTex(1);
@@ -467,13 +469,15 @@ function drawMask(faces, sw, sh){
 /* ---------- 얼굴 변형 값 계산 ---------- */
 function geometry(faces, sw, sh, v){
   const mv = new Float32Array(96), mr = new Float32Array(96), bu = new Float32Array(16), ck = new Float32Array(16);
-  let m = 0, b = 0, c = 0, fwMax = 0;
+  let m = 0, b = 0, c = 0, fwMax = 0; const shV = new Float32Array(4), shD = new Float32Array(4);
   faces.slice(0,2).forEach(lm => {
     const P = k => [lm[k].x*sw, lm[k].y*sh];
     const fw = Math.hypot(P(454)[0]-P(234)[0], P(454)[1]-P(234)[1]); fwMax = Math.max(fwMax, fw);
     // 얼굴 기준 방향: 위(이마↔턱)와 그에 수직인 가로 방향
     const chin = P(152), top = P(10), mid = P(168); let ux = top[0]-chin[0], uy = top[1]-chin[1]; const UL = Math.hypot(ux,uy)||1; ux/=UL; uy/=UL;
     const rx = -uy, ry = ux;
+    // 얼굴 길이: 코 밑~턱 사이를 위로 살짝 압축 (코 위는 그대로, 목 쪽은 부드럽게 이어짐)
+    if (!shV[3] && v.short > .001) { const ns = P(2); shV.set([chin[0], chin[1], Math.hypot(ns[0]-chin[0], ns[1]-chin[1]), .05*v.short*fw]); shD.set([ux, uy, fw, 0]); }
     // 점 하나를 얼굴 가운데 선 쪽으로 '가로로만' 살짝 미는 변형 (작은 반경, 부드러운 감쇠 → 입·코는 그대로)
     const push = (k, R, amt, up=0) => { if (m >= 24) return; const p = P(k); const side = Math.sign((p[0]-mid[0])*rx + (p[1]-mid[1])*ry) || 1;
       const dx = -side*rx + ux*up, dy = -side*ry + uy*up;
@@ -490,7 +494,7 @@ function geometry(faces, sw, sh, v){
       bu.set([ic[0], ic[1], ew*.9, .06*v.eye], b*4); b++; }
     for (const k of [50,280]) { const p = P(k); ck.set([p[0], p[1], fw*.16, 0], c*4); c++; }
   });
-  return { mv, mr, bu, ck, fw: fwMax };
+  return { mv, mr, bu, ck, fw: fwMax, sh: shV, shD };
 }
 
 /* ---------- 얼굴 인식 ---------- */
@@ -525,7 +529,7 @@ async function loadFace(){
 }
 const facePromise = loadFace();
 // 홈 화면 앱은 닫아도 메모리에 남아 예전 화면을 계속 보여 줄 수 있어, 다시 열 때마다 새 버전이 있는지 확인
-const BUILD = "202612021547";
+const BUILD = "202612021549";
 const checkUpdate = async () => { if (rec || !/github\.io$/.test(location.hostname)) return;
   try { const t = await fetch("./?u=" + Date.now(), { cache:"no-store" }).then(r => r.text()); const m = t.match(/const BUILD = "(\d+)"/); if (m && m[1] !== BUILD) location.reload(); } catch (e) {} };
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
@@ -561,11 +565,11 @@ function render(){
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texSrc);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
   const on = beautyOn ? 1 : 0, v = k => S[k]/100*on;
-  const g = geometry(faces, srcW, srcH, { slim:v("slim"), vline:v("vline"), nose:v("nose"), eye:v("eye") });
+  const g = geometry(faces, srcW, srcH, { short:v("short"), slim:v("slim"), vline:v("vline"), nose:v("nose"), eye:v("eye") });
   if (faces.length) drawMask(faces, srcW, srcH);
   gl.uniform2f(U.uRes, srcW, srcH); gl.uniform1f(U.uMirror, mirror ^ flipLR); gl.uniform1f(U.uBypass, bypass?1:0);
   gl.uniform1f(U.uHasFace, faces.length?1:0); gl.uniform1f(U.uTime, (performance.now()/1000)%100);
-  gl.uniform4fv(U.uMove, g.mv); gl.uniform4fv(U.uMoveR, g.mr); gl.uniform4fv(U.uBulge, g.bu); gl.uniform4fv(U.uCheek, g.ck);
+  gl.uniform4fv(U.uShort, g.sh); gl.uniform4fv(U.uShortD, g.shD); gl.uniform4fv(U.uMove, g.mv); gl.uniform4fv(U.uMoveR, g.mr); gl.uniform4fv(U.uBulge, g.bu); gl.uniform4fv(U.uCheek, g.ck);
   const fw = g.fw || Math.min(srcW,srcH)*.45;
   gl.uniform1f(U.uSmooth, v("smooth")*.6); gl.uniform1f(U.uSmoothR, Math.max(2, fw*.028));
   gl.uniform1f(U.uBlem, v("blemish")*.7); gl.uniform1f(U.uWhite, v("white")); gl.uniform1f(U.uRosy, v("rosy")*.5); gl.uniform1f(U.uSharp, v("sharp")*.5);
