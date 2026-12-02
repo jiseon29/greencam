@@ -374,7 +374,7 @@ void main(){
   vec2 q=uv*uRes;
   if(uBypass>.5){gl_FragColor=vec4(tx(q),1.);return;}
   if(uHasFace>.5){
-    for(int i=0;i<24;i++){vec4 m=uMove[i];float R=uMoveR[i].x;if(R<1.)continue;vec2 d=q-m.xy;float r2=dot(d,d)/(R*R);if(r2<1.){float w=1.-r2;q-=m.zw*w*w;}}
+    {vec2 D=vec2(0.),E=vec2(0.);float S=0.;for(int i=0;i<24;i++){vec4 m=uMove[i];vec4 RR=uMoveR[i];if(RR.x<1.)continue;vec2 d=q-m.xy;float r2=dot(d,d)/(RR.x*RR.x);if(r2<1.){float w=1.-r2;w*=w;if(RR.y>.5)E+=m.zw*w;else{D+=m.zw*w;S+=w;}}}q-=D/max(1.,S)+E;}
     for(int i=0;i<4;i++){vec4 b=uBulge[i];if(b.z<1.)continue;vec2 d=q-b.xy;float r=length(d)/b.z;if(r<1.){q=b.xy+d*(1.-b.w*(1.-r*r));}}
   }
   vec3 base=tx(q);
@@ -474,12 +474,16 @@ function geometry(faces, sw, sh, v){
     const chin = P(152), top = P(10), mid = P(168); let ux = top[0]-chin[0], uy = top[1]-chin[1]; const UL = Math.hypot(ux,uy)||1; ux/=UL; uy/=UL;
     const rx = -uy, ry = ux;
     // 점 하나를 얼굴 가운데 선 쪽으로 '가로로만' 살짝 미는 변형 (작은 반경, 부드러운 감쇠 → 입·코는 그대로)
-    const push = (k, R, amt, up=0) => { const p = P(k); const side = Math.sign((p[0]-mid[0])*rx + (p[1]-mid[1])*ry) || 1;
+    const push = (k, R, amt, up=0) => { if (m >= 24) return; const p = P(k); const side = Math.sign((p[0]-mid[0])*rx + (p[1]-mid[1])*ry) || 1;
       const dx = -side*rx + ux*up, dy = -side*ry + uy*up;
       mv.set([p[0],p[1],dx*amt*fw,dy*amt*fw], m*4); mr[m*4] = R*fw; m++; };
-    for (const k of [93,132,58, 323,361,288]) push(k, .17, .022*v.slim);
-    for (const k of [172,150, 397,379]) push(k, .13, .018*v.vline, .25);
-    for (const k of [129,358]) push(k, .07, .012*v.nose);
+    // 턱선: 얼굴 윤곽점을 촘촘히 따라가며 이웃끼리 평균(그룹 0) → 점 사이가 울퉁불퉁하지 않고 매끈한 곡선 유지
+    const JAW = [[93,132,58,172,136,150,149,176,148],[323,361,288,397,365,379,378,400,377]];
+    const PS = [1,1,.9,.6,.35,.15,0,0,0], PV = [0,.15,.45,.8,1,1,.85,.55,.25];
+    if (v.slim + v.vline > .001) for (const side of JAW) side.forEach((k,i) => {
+      const a = .022*v.slim*PS[i] + .018*v.vline*PV[i]; const up = v.vline > 0 ? .25*.018*v.vline*PV[i]/(a||1) : 0;
+      push(k, .2, a, up); });
+    for (const k of [129,358]) { if (m >= 24) break; push(k, .07, .012*v.nose); mr[(m-1)*4+1] = 1; }
     for (const [a1,a2,ir] of [[33,133,468],[362,263,473]]) {
       const pa = P(a1), pb = P(a2), ew = Math.hypot(pa[0]-pb[0], pa[1]-pb[1]); const ic = lm[ir] ? P(ir) : [(pa[0]+pb[0])/2,(pa[1]+pb[1])/2];
       bu.set([ic[0], ic[1], ew*.9, .06*v.eye], b*4); b++; }
@@ -520,7 +524,7 @@ async function loadFace(){
 }
 const facePromise = loadFace();
 // 홈 화면 앱은 닫아도 메모리에 남아 예전 화면을 계속 보여 줄 수 있어, 다시 열 때마다 새 버전이 있는지 확인
-const BUILD = "202611291752";
+const BUILD = "202612021543";
 const checkUpdate = async () => { if (rec || !/github\.io$/.test(location.hostname)) return;
   try { const t = await fetch("./?u=" + Date.now(), { cache:"no-store" }).then(r => r.text()); const m = t.match(/const BUILD = "(\d+)"/); if (m && m[1] !== BUILD) location.reload(); } catch (e) {} };
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
