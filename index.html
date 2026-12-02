@@ -26,7 +26,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #app{display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);max-width:720px;margin:0 auto}
-header{display:flex;align-items:center;gap:8px;padding:8px 12px;height:52px}
+header{display:flex;align-items:center;gap:4px;padding:8px 12px;height:52px}
 .logo{font-family:"Gowun Dodum",sans-serif;font-size:22px;letter-spacing:.5px;flex:1;display:flex;align-items:center;gap:8px}
 .logo img{width:38px;height:38px;border-radius:50%;background:var(--panel);border:1.5px solid var(--line)}
 .logo b{color:var(--acc);font-weight:400}
@@ -166,6 +166,7 @@ header{height:46px;padding:4px 8px}
     <button class="ib" id="bTimer" aria-label="셀프 타이머: 끔" title="셀프 타이머"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg><i id="tLab" hidden></i></button>
     <button class="ib" id="bOff" aria-label="뷰티 효과 켜고 끄기" title="뷰티 켜기/끄기"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg></button>
     <button class="ib" id="bReset" aria-label="기본값으로" title="기본값으로"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg></button>
+    <button class="ib" id="bMirror" aria-label="좌우 반전: 끔" title="좌우 반전"><svg viewBox="0 0 24 24"><path d="M12 3v18" stroke-dasharray="2 2.2"/><path d="M9 7L3 17h6z"/><path d="M15 7l6 10h-6z"/></svg></button>
     <button class="ib" id="bFlip" aria-label="카메라 전환" title="카메라 전환"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9 13a3 3 0 0 1 5.2-2M15 13a3 3 0 0 1-5.2 2"/></svg></button>
   </header>
   <div id="stage">
@@ -524,7 +525,7 @@ async function loadFace(){
 }
 const facePromise = loadFace();
 // 홈 화면 앱은 닫아도 메모리에 남아 예전 화면을 계속 보여 줄 수 있어, 다시 열 때마다 새 버전이 있는지 확인
-const BUILD = "202612021543";
+const BUILD = "202612021547";
 const checkUpdate = async () => { if (rec || !/github\.io$/.test(location.hostname)) return;
   try { const t = await fetch("./?u=" + Date.now(), { cache:"no-store" }).then(r => r.text()); const m = t.match(/const BUILD = "(\d+)"/); if (m && m[1] !== BUILD) location.reload(); } catch (e) {} };
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
@@ -545,6 +546,7 @@ function detect(src, video){
 }
 
 /* ---------- 렌더 ---------- */
+let flipLR = +(localStorage.getItem("greencam-flip")||0);
 let source = null, srcW = 0, srcH = 0, mirror = 0, live = false, stream = null, facing = "user", dirty = false, bypass = false;
 function fit(){
   // 실시간 카메라는 화면을 꽉 채우고(넘치는 부분은 잘림), 사진은 전체가 보이게
@@ -561,7 +563,7 @@ function render(){
   const on = beautyOn ? 1 : 0, v = k => S[k]/100*on;
   const g = geometry(faces, srcW, srcH, { slim:v("slim"), vline:v("vline"), nose:v("nose"), eye:v("eye") });
   if (faces.length) drawMask(faces, srcW, srcH);
-  gl.uniform2f(U.uRes, srcW, srcH); gl.uniform1f(U.uMirror, mirror); gl.uniform1f(U.uBypass, bypass?1:0);
+  gl.uniform2f(U.uRes, srcW, srcH); gl.uniform1f(U.uMirror, mirror ^ flipLR); gl.uniform1f(U.uBypass, bypass?1:0);
   gl.uniform1f(U.uHasFace, faces.length?1:0); gl.uniform1f(U.uTime, (performance.now()/1000)%100);
   gl.uniform4fv(U.uMove, g.mv); gl.uniform4fv(U.uMoveR, g.mr); gl.uniform4fv(U.uBulge, g.bu); gl.uniform4fv(U.uCheek, g.ck);
   const fw = g.fw || Math.min(srcW,srcH)*.45;
@@ -628,6 +630,9 @@ $("bSelfie").onclick = $("bCam").onclick = () => $("fSelfie").click();
 $("bPick").onclick = $("bAlbum").onclick = () => $("fPick").click();
 $("fSelfie").onchange = e => { openPhoto(e.target.files[0]); e.target.value = ""; };
 $("fPick").onchange = e => { openPhoto(e.target.files[0]); e.target.value = ""; };
+const showMirror = () => { const b = $("bMirror"); b.classList.toggle("on", !!flipLR); b.setAttribute("aria-label", "좌우 반전: " + (flipLR ? "켬" : "끔")); };
+showMirror();
+$("bMirror").onclick = () => { flipLR ^= 1; localStorage.setItem("greencam-flip", flipLR); showMirror(); dirty = true; say(flipLR ? "좌우 반전 켬" : "좌우 반전 끔"); };
 $("bFlip").onclick = () => { if (!live) { startLive(); return; } facing = facing==="user" ? "environment" : "user"; startLive(); };
 const cmp = $("compare");
 const hold = on => e => { e.preventDefault(); bypass = on; cmp.textContent = on ? "원본 보는 중" : "누르면 원본"; dirty = true; };
