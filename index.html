@@ -307,7 +307,7 @@ let S = { ...DEF };
 // v2부터 보정 기본값을 자연스럽게 낮춤: 예전 저장값의 뷰티·얼굴형 값은 새 기본값으로 바꿈
 try { const s = JSON.parse(localStorage.getItem("greencam") || "null"); if (s) { if ((s.__v||1) < 3) TABS.slice(0,2).forEach(t => t.items.forEach(i => delete s[i[0]])); S = { ...DEF, ...s }; } } catch {}
 S.__v = 3;
-window.__gc = { set:(k,v)=>{ S[k]=v; dirty=true; }, snap:()=>{ render(); return cv.toDataURL("image/jpeg",.9); } };
+window.__gc = { set:(k,v)=>{ S[k]=v; dirty=true; }, faces:()=>faces, snap:()=>{ render(); return cv.toDataURL("image/jpeg",.9); } };
 const store = () => { try { localStorage.setItem("greencam", JSON.stringify(S)); } catch {} };
 let tab = "beauty", sel = "smooth", beautyOn = true;
 
@@ -403,12 +403,12 @@ void main(){
   c=mix(base,bil+(base-bil)*.35,uSmooth*skin); // 피부결 35%는 남김
   // 잡티 커버: 주변보다 어두운 점을 주변 톤으로
   float dl=lum(mean)-lum(c);
-  c=mix(c,mix(c,mean,.85),uBlem*skin*smoothstep(.0,.06,dl));
+  c=mix(c,mix(c,mean,.85),uBlem*skin*smoothstep(.0,.06,dl)*(1.-smoothstep(.12,.2,dl))); // 크게 어두운 곳(콧구멍·그림자)은 잡티가 아님
   // 선명하게: 피부 밖은 디테일 강조
   c+=(base-mean)*uSharp*(1.-skin*.85);
   // 화이트닝, 혈색
   vec3 wl=pow(max(c,0.),vec3(1./(1.+.25*uWhite)));wl=mix(vec3(lum(wl)),wl,1.-.2*uWhite);
-  c=mix(c,wl,skin);
+  c=mix(c,wl,skin*smoothstep(.1,.3,Y)); // 어두운 그늘은 밝히지 않음
   c=mix(c,c*vec3(1.05,.96,.98)+vec3(.025,0.,.012),uRosy*skin);
   // 메이크업
   c=mix(c,mix(soft(c,uLipCol),c*uLipCol*1.7,.35),uLip*lip);
@@ -446,6 +446,7 @@ const LIPO=[61,146,91,181,84,17,314,405,321,375,291,409,270,269,267,0,37,39,40,1
 const mc = document.createElement("canvas"), mx = mc.getContext("2d");
 function poly(lm, idx, w, h, keep){ if (!keep) mx.beginPath(); idx.forEach((k,i) => { const p = lm[k]; i ? mx.lineTo(p.x*w-OFF, p.y*h) : mx.moveTo(p.x*w-OFF, p.y*h); }); mx.closePath(); }
 const OFF = 4000;
+const NOSL=[59,166,79,239,238,20,60,75], NOSR=[289,392,309,459,458,250,290,305];
 function drawMask(faces, sw, sh){
   const W = 384, H = Math.max(1, Math.round(384*sh/sw)); if (mc.width!==W || mc.height!==H){ mc.width=W; mc.height=H; }
   mx.clearRect(0,0,W,H);
@@ -456,6 +457,8 @@ function drawMask(faces, sw, sh){
     for (const p of [LEYE, REYE]) shape(p, "#000", "destination-out", fw*.035);
     for (const p of [LBROW, RBROW]) shape(p, "#000", "destination-out", fw*.03);
     shape(LIPO, "#000", "destination-out", fw*.02);
+    // 콧구멍은 보정에서 제외 (어두운 그대로 두어야 자연스러움)
+    for (const p of [NOSL, NOSR]) { shape(p, "#000", "destination-out", fw*.03); mx.lineWidth = fw*.025; mx.strokeStyle = "#000"; mx.stroke(); }
     mx.globalCompositeOperation = "lighter"; mx.shadowColor = "#00ff00"; mx.fillStyle = "#00ff00"; mx.shadowBlur = fw*.015;
     poly(lm, LIPO, W, H); poly(lm, LIPI, W, H, true); mx.fill("evenodd");
   }
@@ -529,7 +532,7 @@ async function loadFace(){
 }
 const facePromise = loadFace();
 // 홈 화면 앱은 닫아도 메모리에 남아 예전 화면을 계속 보여 줄 수 있어, 다시 열 때마다 새 버전이 있는지 확인
-const BUILD = "202612021549";
+const BUILD = "202612021556";
 const checkUpdate = async () => { if (rec || !/github\.io$/.test(location.hostname)) return;
   try { const t = await fetch("./?u=" + Date.now(), { cache:"no-store" }).then(r => r.text()); const m = t.match(/const BUILD = "(\d+)"/); if (m && m[1] !== BUILD) location.reload(); } catch (e) {} };
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
