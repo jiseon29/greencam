@@ -532,7 +532,7 @@ async function loadFace(){
 }
 const facePromise = loadFace();
 // 홈 화면 앱은 닫아도 메모리에 남아 예전 화면을 계속 보여 줄 수 있어, 다시 열 때마다 새 버전이 있는지 확인
-const BUILD = "202612021556";
+const BUILD = "202612050910";
 const checkUpdate = async () => { if (rec || !/github\.io$/.test(location.hostname)) return;
   try { const t = await fetch("./?u=" + Date.now(), { cache:"no-store" }).then(r => r.text()); const m = t.match(/const BUILD = "(\d+)"/); if (m && m[1] !== BUILD) location.reload(); } catch (e) {} };
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
@@ -704,6 +704,20 @@ $("shot").onclick = () => {
   }
   takeShot();
 };
+/* ---------- 블루투스 리모컨 셔터 ----------
+   리모컨은 키보드처럼 Enter·스페이스·볼륨 키를 보냄. (iPhone은 볼륨 키를 웹에 안 넘겨줘서 Enter 쪽 버튼만 됨) */
+const REMOTE_KEYS = new Set(["Enter","NumpadEnter"," ","Spacebar","AudioVolumeUp","AudioVolumeDown","VolumeUp","VolumeDown","MediaPlayPause","MediaPlay","MediaTrackNext","MediaTrackPrevious","Camera"]);
+const REMOTE_CODES = new Set([13,32,174,175,179,176,177]);
+let lastRemote = 0;
+document.addEventListener("keydown", e => {
+  if (!REMOTE_KEYS.has(e.key) && !REMOTE_CODES.has(e.keyCode)) return;
+  const t = e.target; if (t && (t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && t.type !== "range"))) return;
+  e.preventDefault(); e.stopPropagation(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+  if (e.repeat || Date.now() - lastRemote < 700) return; lastRemote = Date.now();
+  if ($("sheet").classList.contains("show")) { $("bClose").click(); if (!live) return; }
+  $("shot").onclick();
+}, true);
+document.addEventListener("keyup", e => { if (REMOTE_KEYS.has(e.key) || REMOTE_CODES.has(e.keyCode)) e.preventDefault(); }, true);
 function takeShot() {
   if (!source) { $("fSelfie").click(); return; }
   const f = $("flash"); f.classList.remove("go"); void f.offsetWidth; f.classList.add("go");
