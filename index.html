@@ -532,7 +532,7 @@ async function loadFace(){
 }
 const facePromise = loadFace();
 // 홈 화면 앱은 닫아도 메모리에 남아 예전 화면을 계속 보여 줄 수 있어, 다시 열 때마다 새 버전이 있는지 확인
-const BUILD = "202612050910";
+const BUILD = "202612050915";
 const checkUpdate = async () => { if (rec || !/github\.io$/.test(location.hostname)) return;
   try { const t = await fetch("./?u=" + Date.now(), { cache:"no-store" }).then(r => r.text()); const m = t.match(/const BUILD = "(\d+)"/); if (m && m[1] !== BUILD) location.reload(); } catch (e) {} };
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
@@ -682,7 +682,7 @@ async function startRec(){
     recCx = null; clearInterval(recTick); $("recT").hidden = true; $("shot").classList.remove("rec");
     const v = $("shotVid"); v.src = URL.createObjectURL(lastVid); v.hidden = false; $("shotImg").hidden = true; v.play().catch(() => {});
     lastBlob = null; $("sheetNote").textContent = downloads ? "저장하기를 누르면 기기에 저장돼요." : "저장하기를 누르면 사진첩이나 파일에 저장할 수 있어요.";
-    $("sheet").classList.add("show");
+    autoSave(lastVid);
   };
   rec.start(500); recT0 = Date.now(); $("shot").classList.add("rec"); $("recT").hidden = false;
   const tick = () => { const s = Math.floor((Date.now()-recT0)/1000); $("recT").textContent = `● ${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`; if (s >= 180) rec?.stop(); };
@@ -732,7 +732,28 @@ function takeShot() {
   lastBlob = new Blob([Uint8Array.from(bin, ch => ch.charCodeAt(0))], { type:"image/jpeg" });
   lastVid = null; $("shotVid").hidden = true; $("shotVid").pause(); $("shotImg").hidden = false;
   $("shotImg").src = url; $("sheetNote").textContent = downloads ? "저장하기를 누르면 기기에 저장돼요." : "저장 버튼이 안 되면 사진을 길게 눌러 저장하세요.";
-  $("sheet").classList.add("show");
+  autoSave(lastBlob);
+}
+/* ---------- 찍으면 바로 저장 ----------
+   안드로이드·PC: 바로 다운로드(사진첩/다운로드 폴더). 아이폰: 웹은 사진첩에 몰래 저장할 수 없어서 공유 창을 바로 띄움 → '이미지 저장' 한 번. 안 되면 미리보기 창. */
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const shotName = b => "greencam-" + new Date().toISOString().slice(0,19).replace(/[-:T]/g,"") + (b.type.includes("mp4") ? ".mp4" : b.type.includes("webm") ? ".webm" : ".jpg");
+let toastT = 0; const toast = t => { say(t); clearTimeout(toastT); toastT = setTimeout(() => say(""), 2200); };
+function autoSave(blob){
+  const show = () => $("sheet").classList.add("show");
+  if (downloads) { show(); return; }
+  const name = shotName(blob);
+  if (IOS) {
+    let file; try { file = new File([blob], name, { type:blob.type || "image/jpeg" }); } catch (e) {}
+    if (file && navigator.canShare?.({ files:[file] })) {
+      navigator.share({ files:[file] }).then(() => toast("저장했어요")).catch(e => { if (e?.name !== "AbortError") show(); });
+      return;
+    }
+    show(); return;
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast(blob.type.startsWith("video") ? "동영상을 저장했어요" : "사진을 저장했어요");
 }
 $("bClose").onclick = () => { $("sheet").classList.remove("show"); $("shotVid").pause(); if (lastVid) { lastBlob = null; } };
 $("bSave").onclick = async () => {
