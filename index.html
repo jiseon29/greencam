@@ -33,6 +33,7 @@ header{display:flex;align-items:center;gap:4px;padding:8px 12px;height:52px}
 .ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
 .ib svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ib.on{color:var(--acc)}
+@media (max-width:420px){header{gap:0;padding-left:6px;padding-right:4px}header .ib{width:38px;height:38px}.logo{font-size:19px;gap:5px;min-width:0}.logo img{width:32px;height:32px}}
 #bTimer{position:relative}#bTimer i{position:absolute;right:2px;bottom:4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--acc);color:#fff;font:700 11px/18px system-ui,sans-serif;font-style:normal;text-align:center}
 #count{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:5;font:800 clamp(96px,30vw,180px)/1 system-ui,sans-serif;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.35)}#count.pop{animation:pop .9s ease-out}@keyframes pop{0%{transform:scale(1.4);opacity:0}25%{transform:scale(1);opacity:1}100%{opacity:.85}}
 #stage{flex:1;position:relative;display:grid;place-items:center;overflow:hidden;border-radius:22px;margin:0 8px;background:var(--panel)}
@@ -166,6 +167,7 @@ header{height:46px;padding:4px 8px}
     <button class="ib" id="bTimer" aria-label="셀프 타이머: 끔" title="셀프 타이머"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg><i id="tLab" hidden></i></button>
     <button class="ib" id="bOff" aria-label="뷰티 효과 켜고 끄기" title="뷰티 켜기/끄기"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg></button>
     <button class="ib" id="bReset" aria-label="기본값으로" title="기본값으로"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg></button>
+    <button class="ib" id="bRemote" aria-label="리모컨·이어폰 버튼 촬영: 끔" title="리모컨·이어폰 버튼으로 촬영"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="4"/><circle cx="12" cy="9" r="2.4"/><path d="M10 16h4"/></svg></button>
     <button class="ib" id="bMirror" aria-label="좌우 반전: 끔" title="좌우 반전"><svg viewBox="0 0 24 24"><path d="M12 3v18" stroke-dasharray="2 2.2"/><path d="M9 7L3 17h6z"/><path d="M15 7l6 10h-6z"/></svg></button>
     <button class="ib" id="bFlip" aria-label="카메라 전환" title="카메라 전환"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9 13a3 3 0 0 1 5.2-2M15 13a3 3 0 0 1-5.2 2"/></svg></button>
   </header>
@@ -532,7 +534,7 @@ async function loadFace(){
 }
 const facePromise = loadFace();
 // 홈 화면 앱은 닫아도 메모리에 남아 예전 화면을 계속 보여 줄 수 있어, 다시 열 때마다 새 버전이 있는지 확인
-const BUILD = "202612050915";
+const BUILD = "202612111600";
 const checkUpdate = async () => { if (rec || !/github\.io$/.test(location.hostname)) return;
   try { const t = await fetch("./?u=" + Date.now(), { cache:"no-store" }).then(r => r.text()); const m = t.match(/const BUILD = "(\d+)"/); if (m && m[1] !== BUILD) location.reload(); } catch (e) {} };
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
@@ -718,6 +720,35 @@ document.addEventListener("keydown", e => {
   $("shot").onclick();
 }, true);
 document.addEventListener("keyup", e => { if (REMOTE_KEYS.has(e.key) || REMOTE_CODES.has(e.keyCode)) e.preventDefault(); }, true);
+/* 리모컨·이어폰 버튼 모드: 볼륨 키는 iPhone·Android 브라우저 모두 웹페이지에 전달하지 않음(브라우저가 먼저 가져감).
+   대신 소리 없는 오디오를 틀어 두고 미디어 버튼(재생/일시정지·다음곡)이 오면 촬영. 켜면 다른 음악은 멈출 수 있음. */
+let remoteOn = localStorage.getItem("greencam-remote") === "1", remoteAud = null, remoteHint = 0;
+function silentWav(sec){ const rate = 8000, n = rate*sec, b = new ArrayBuffer(44+n), v = new DataView(b), w = (o,t) => [...t].forEach((c,i) => v.setUint8(o+i, c.charCodeAt(0)));
+  w(0,"RIFF"); v.setUint32(4,36+n,true); w(8,"WAVEfmt "); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,rate,true); v.setUint32(28,rate,true); v.setUint16(32,1,true); v.setUint16(34,8,true); w(36,"data"); v.setUint32(40,n,true);
+  new Uint8Array(b,44).fill(128); return URL.createObjectURL(new Blob([b], { type:"audio/wav" })); }
+function remoteShot(){ if (Date.now() - lastRemote < 700) return; lastRemote = Date.now(); if ($("sheet").classList.contains("show")) { $("bClose").click(); if (!live) return; } $("shot").onclick(); }
+function armRemote(){
+  if (!remoteOn) return;
+  if (!remoteAud) { remoteAud = new Audio(silentWav(10)); remoteAud.loop = true; remoteAud.setAttribute("playsinline", ""); }
+  remoteAud.play().catch(() => {});
+  const ms = navigator.mediaSession; if (!ms) return;
+  try { ms.metadata = new MediaMetadata({ title:"그린캠 리모컨 촬영", artist:"버튼을 누르면 찍혀요", artwork:[{ src:"icon-192.png", sizes:"192x192", type:"image/png" }] }); } catch (e) {}
+  for (const a of ["play","pause","stop","nexttrack","previoustrack","seekforward","seekbackward"]) { try { ms.setActionHandler(a, () => { remoteShot(); remoteAud.play().catch(() => {}); ms.playbackState = "playing"; }); } catch (e) {} }
+  ms.playbackState = "playing";
+}
+function disarmRemote(){ if (remoteAud) remoteAud.pause(); const ms = navigator.mediaSession; if (ms) { for (const a of ["play","pause","stop","nexttrack","previoustrack","seekforward","seekbackward"]) { try { ms.setActionHandler(a, null); } catch (e) {} } try { ms.metadata = null; ms.playbackState = "none"; } catch (e) {} } }
+const showRemote = () => { const b = $("bRemote"); b.classList.toggle("on", remoteOn); b.setAttribute("aria-label", "리모컨·이어폰 버튼 촬영: " + (remoteOn ? "켬" : "끔")); };
+showRemote();
+$("bRemote").onclick = () => {
+  remoteOn = !remoteOn; localStorage.setItem("greencam-remote", remoteOn ? "1" : "0"); showRemote();
+  if (remoteOn) { armRemote(); remoteHint = Date.now() + 30000; say("리모컨 켬 · 볼륨 버튼 말고 Enter(Android)·재생 버튼으로 찍어요"); clearTimeout(toastT); toastT = setTimeout(() => say(""), 4500); }
+  else { disarmRemote(); toast("리모컨 촬영 끔"); }
+};
+// 켜 둔 채로 다시 열면, 첫 터치 때 다시 준비(브라우저가 터치 없이는 소리 재생을 막음)
+document.addEventListener("pointerdown", () => { if (remoteOn && (!remoteAud || remoteAud.paused)) armRemote(); }, true);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && remoteOn && remoteAud && remoteAud.paused) remoteAud.play().catch(() => {}); });
+// 켠 뒤 30초 동안은 어떤 신호가 오는지 화면에 보여 줌(리모컨이 무엇을 보내는지 확인용)
+document.addEventListener("keydown", e => { if (Date.now() < remoteHint && !REMOTE_KEYS.has(e.key) && !REMOTE_CODES.has(e.keyCode)) toast("리모컨 신호: " + (e.key || e.code || e.keyCode) + " (촬영 키 아님)"); }, true);
 function takeShot() {
   if (!source) { $("fSelfie").click(); return; }
   const f = $("flash"); f.classList.remove("go"); void f.offsetWidth; f.classList.add("go");
